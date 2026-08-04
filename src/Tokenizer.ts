@@ -140,16 +140,20 @@ function* makeBoundaryTokens(
     symbolsToWords?: Record<string, Record<string, string>>
 ): Iterable<BoundaryToken> {
     const chunks = PUNCTUATION_REGEX.test(rawText) ? [...rawText] : [rawText];
-    const sameNode = startNode === endNode;
+    // Offsets can be computed from the text length only when they refer to character
+    // positions inside a single text node. When the text comes from an alternative
+    // source (the `alt` attribute, a form control value, ...) the range selects the node
+    // itself, so its offsets are child indexes of the container and must be kept as they are.
+    const sameTextNode = startNode === endNode && startNode.nodeType === Node.TEXT_NODE;
     let offset = 0;
     for (const chunk of chunks) {
         yield {
             type: TokenType.BOUNDARY,
             text: substituteSymbols(chunk, lang, symbolsToWords),
             startNode,
-            startOffset: sameNode ? startOffset + offset : startOffset,
+            startOffset: sameTextNode ? startOffset + offset : startOffset,
             endNode,
-            endOffset: sameNode ? startOffset + offset + chunk.length : endOffset,
+            endOffset: sameTextNode ? startOffset + offset + chunk.length : endOffset,
             lang,
             voiceType,
             voice,

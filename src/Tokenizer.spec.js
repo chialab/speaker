@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { createRange } from './Range';
 import { TokenType, tokenize } from './Tokenizer';
 
 describe('tokenizer', () => {
@@ -176,6 +177,56 @@ describe('tokenizer', () => {
         expect(tokens[4]).toMatchObject({ text: 'alternative text' });
         expect(tokens[7]).toMatchObject({ text: 'dolor' });
         expect(tokens[8]).toMatchObject({ text: 'amet' });
+    });
+
+    test('should use the node range for alternative texts', () => {
+        container.innerHTML = '<p>Lorem</p><img alt="alternative, text!" style="display: block;">';
+        const image = container.querySelector('img');
+
+        const tokens = [...tokenize(container, TokenType.BOUNDARY)];
+        expect(tokens).toHaveLength(2);
+        expect(tokens[1]).toMatchObject({
+            type: 1,
+            text: 'alternative, text!',
+            startNode: container,
+            startOffset: 1,
+            endNode: container,
+            endOffset: 2,
+        });
+
+        const range = createRange(tokens[1]);
+        expect(range.startContainer).toBe(container);
+        expect(Array.from(range.cloneContents().childNodes)).toEqual([image]);
+    });
+
+    test('should use the node range for punctuation-only alternative texts', () => {
+        container.innerHTML = '<p>Lorem</p><img alt="&gt;&gt;" style="display: block;">';
+
+        const tokens = [...tokenize(container, TokenType.BOUNDARY)];
+        expect(tokens).toHaveLength(3);
+        expect(tokens[1]).toMatchObject({ type: 1, text: '>', startOffset: 1, endOffset: 2 });
+        expect(tokens[2]).toMatchObject({ type: 1, text: '>', startOffset: 1, endOffset: 2 });
+        expect(tokens[1].startNode).toBe(container);
+        expect(tokens[2].endNode).toBe(container);
+    });
+
+    test('should use the node range for input values', () => {
+        container.innerHTML = '<p>Lorem</p><input type="text" value="ipsum dolor">';
+        const input = container.querySelector('input');
+
+        const tokens = [...tokenize(container, TokenType.BOUNDARY)];
+        expect(tokens).toHaveLength(2);
+        expect(tokens[1]).toMatchObject({
+            type: 1,
+            text: 'ipsum dolor',
+            startNode: container,
+            startOffset: 1,
+            endNode: container,
+            endOffset: 2,
+        });
+
+        const range = createRange(tokens[1]);
+        expect(Array.from(range.cloneContents().childNodes)).toEqual([input]);
     });
 
     test('should use aria-labelledby', () => {

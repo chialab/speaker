@@ -8,8 +8,10 @@ yarn-error.log
 .stylelintcache
 
 # TEST
-/test/__coverage__
-/test/__generated__
+/src/__coverage__
+/src/__generated__
+/src/__screenshots__
+.vitest-attachments
 
 # BUILD
 /dist
