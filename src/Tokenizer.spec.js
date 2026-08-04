@@ -1,5 +1,5 @@
-import { TokenType, tokenize } from '@chialab/speaker';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { TokenType, tokenize } from './Tokenizer';
 
 describe('tokenizer', () => {
     let container;
