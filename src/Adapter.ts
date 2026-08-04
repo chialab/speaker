@@ -33,6 +33,16 @@ export function getSpeechSynthesisUtterance(): typeof SpeechSynthesisUtterance {
     throw new Error('missing support for SpeechSynthesisUtterance');
 }
 
+const warnOnce = (() => {
+    const warned: Set<string> = new Set();
+    return (message: string) => {
+        if (!warned.has(message)) {
+            console.warn(message);
+            warned.add(message);
+        }
+    };
+})();
+
 /**
  * Speech synthesis voices loader is async in Chrome.
  * Promisify it.
@@ -226,27 +236,34 @@ export class Adapter {
         const deferred = new Deferred();
         this.#playbackDeferred = deferred;
         const voices = await getVoices();
-        const queue = utterances || [];
+        const queue: Utterance[] = [];
         this.#queue = queue;
-        for (const utterance of queue) {
-            const SpeechSynthesisUtterance = getSpeechSynthesisUtterance();
-            const speechUtterance = new SpeechSynthesisUtterance(utterance.getText());
-            // setup utterance properties
-            const voice = this.getVoice(voices, utterance.lang, utterance.voiceType, utterance.voices?.split(','));
-            if (!voice) {
-                continue;
+        if (utterances) {
+            for (const utterance of utterances) {
+                const SpeechSynthesisUtterance = getSpeechSynthesisUtterance();
+                const speechUtterance = new SpeechSynthesisUtterance(utterance.getText());
+                // setup utterance properties
+                const utteranceVoices = utterance.voices?.split(',');
+                const voice =
+                    this.getVoice(voices, utterance.lang, utterance.voiceType, utteranceVoices) ??
+                    this.getVoice(voices, utterance.lang.split(/[-_]/)[0], utterance.voiceType, utteranceVoices);
+                if (!voice) {
+                    warnOnce(`No voice found for language: ${utterance.lang}`);
+                    continue;
+                }
+
+                queue.push(utterance);
+                speechUtterance.voice = voice;
+                speechUtterance.lang = voice.lang;
+                speechUtterance.rate = utterance.rate;
+
+                // listen SpeechSynthesisUtterance events in order to trigger Utterance callbacks
+                speechUtterance.onstart = () => this.onUtteranceStart(utterance, queue);
+                speechUtterance.onboundary = (event: SpeechSynthesisEvent) =>
+                    this.onUtteranceBoundary(utterance, event.charIndex);
+                speechUtterance.onend = () => this.onUtteranceEnd(utterance, queue);
+                this.#utterances.set(utterance, speechUtterance);
             }
-
-            speechUtterance.voice = voice;
-            speechUtterance.lang = voice.lang;
-            speechUtterance.rate = utterance.rate;
-
-            // listen SpeechSynthesisUtterance events in order to trigger Utterance callbacks
-            speechUtterance.onstart = () => this.onUtteranceStart(utterance, queue);
-            speechUtterance.onboundary = (event: SpeechSynthesisEvent) =>
-                this.onUtteranceBoundary(utterance, event.charIndex);
-            speechUtterance.onend = () => this.onUtteranceEnd(utterance, queue);
-            this.#utterances.set(utterance, speechUtterance);
         }
 
         if (!queue.length) {
