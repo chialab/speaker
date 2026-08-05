@@ -1,5 +1,5 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.1.0/schema.json",
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "files": {
     "includes": [
       "**",
@@ -22,35 +22,32 @@
   },
   "linter": {
     "rules": {
-      "recommended": true,
+      "preset": "recommended",
       "a11y": {
         "noRedundantAlt": "warn",
-        "useButtonType": "warn"
+        "useButtonType": "warn",
+        "useSemanticElements": "off"
       },
       "complexity": {
-        "noForEach": "off",
         "noThisInStatic": "off",
         "noUselessSwitchCase": "warn",
         "noUselessThisAlias": "warn",
         "useArrowFunction": "warn",
         "useFlatMap": "warn",
-        "useLiteralKeys": "off",
         "useOptionalChain": "warn"
       },
       "correctness": {
         "useJsxKeyInIterable": "off",
-        "noSwitchDeclarations": "off",
-        "noUnusedFunctionParameters": "off"
+        "noUnusedFunctionParameters": "off",
+        "noUnusedPrivateClassMembers": "off"
       },
       "performance": {
         "noAccumulatingSpread": "warn",
-        "noDynamicNamespaceImportAccess": "off",
         "noDelete": "warn"
       },
       "style": {
         "noInferrableTypes": "warn",
         "noParameterAssign": "warn",
-        "noNamespace": "off",
         "useConst": "warn",
         "useExponentiationOperator": "warn",
         "useImportType": "warn",
@@ -66,7 +63,6 @@
       },
       "suspicious": {
         "noAssignInExpressions": "warn",
-        "noClassAssign": "off",
         "noConfusingLabels": "warn",
         "noExplicitAny": "warn",
         "noConsole": {

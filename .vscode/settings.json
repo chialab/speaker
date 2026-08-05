@@ -3,6 +3,9 @@
     "source.organizeImports.biome": "explicit"
   },
   "editor.formatOnSave": true,
+  "[html]": {
+    "editor.defaultFormatter": "biomejs.biome"
+  },
   "[css]": {
     "editor.defaultFormatter": "biomejs.biome"
   },
@@ -23,7 +26,5 @@
   },
   "[typescriptreact]": {
     "editor.defaultFormatter": "biomejs.biome"
-  },
-  "typescript.tsdk": "node_modules/typescript/lib",
-  "typescript.enablePromptUseWorkspaceTsdk": true
+  }
 }
