@@ -16,7 +16,6 @@ export function checkSupport(): boolean {
 }
 
 export function getSpeechSynthesis(): SpeechSynthesis {
-    /* global window */
     if (checkSupport()) {
         return window.speechSynthesis;
     }
@@ -25,7 +24,6 @@ export function getSpeechSynthesis(): SpeechSynthesis {
 }
 
 export function getSpeechSynthesisUtterance(): typeof SpeechSynthesisUtterance {
-    /* global window */
     if (checkSupport()) {
         return window.SpeechSynthesisUtterance;
     }
