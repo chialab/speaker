@@ -42,6 +42,20 @@ const warnOnce = (() => {
 })();
 
 /**
+ * Voices known to not dispatch boundary events, which makes the reading progress untrackable.
+ */
+const UNSUPPORTED_BOUNDARY_VOICES = [/^google/i];
+
+/**
+ * Check if a voice is known to dispatch boundary events.
+ * @param voice The voice to check.
+ * @returns True if the voice can be used to track the reading progress.
+ */
+function supportsBoundary(voice: SpeechSynthesisVoice): boolean {
+    return !UNSUPPORTED_BOUNDARY_VOICES.some((regexp) => regexp.test(voice.name));
+}
+
+/**
  * Speech synthesis voices loader is async in Chrome.
  * Promisify it.
  */
@@ -50,11 +64,12 @@ let VOICES_PROMISE: Promise<SpeechSynthesisVoice[]>;
 /**
  * Get speech synthesis voices.
  * @param timeoutTime Timeout time in milliseconds.
- * @param filterLocals Filter out non local voices.
+ * @param filterLocals Filter out non local voices. Remote voices are collected by default,
+ * since they are not necessarily worse than the offline ones.
  *
  * @returns A promise that resolves voices.
  */
-export function getVoices(timeoutTime = 2000, filterLocals = true): Promise<SpeechSynthesisVoice[]> {
+export function getVoices(timeoutTime = 2000, filterLocals = false): Promise<SpeechSynthesisVoice[]> {
     if (!VOICES_PROMISE) {
         VOICES_PROMISE = new Promise((resolve, reject) => {
             const timeout = setTimeout(() => {
@@ -332,8 +347,11 @@ export class Adapter {
 
     /**
      * Get a voice for the requested language.
+     * Voices known to not dispatch boundary events are used only as fallback,
+     * in order to keep the reading progress trackable.
      * @param voices A list of available voices.
      * @param requestedLang The requested language.
+     * @param requestedVoiceType The requested voice type.
      * @param requestedVoices The requested voices.
      */
     private getVoice(
@@ -354,11 +372,16 @@ export class Adapter {
         }
 
         if (requestedVoices?.length) {
-            const voice = availableVoices.find((voice) => requestedVoices.includes(voice.name));
+            // explicitly requested voices always win, but prefer the ones dispatching boundary events.
+            const matchingVoices = availableVoices.filter((voice) => requestedVoices.includes(voice.name));
+            const voice = matchingVoices.find(supportsBoundary) ?? matchingVoices[0];
             if (voice) {
                 return voice;
             }
         }
+
+        const boundaryVoices = availableVoices.filter(supportsBoundary);
+        const preferredVoices = boundaryVoices.length ? boundaryVoices : availableVoices;
 
         const shortLang = normalizedLang.split('-')[0];
         if (shortLang in voicesLoader) {
@@ -367,17 +390,17 @@ export class Adapter {
                 knownVoices.find(
                     (v) =>
                         (requestedVoiceType ? v[2] === requestedVoiceType : true) &&
-                        availableVoices.some((voice) => voice.name === v[0])
+                        preferredVoices.some((voice) => voice.name === v[0])
                 ) ||
                 (requestedVoiceType
-                    ? knownVoices.find((v) => availableVoices.some((voice) => voice.name === v[0]))
+                    ? knownVoices.find((v) => preferredVoices.some((voice) => voice.name === v[0]))
                     : undefined);
             if (knownVoice) {
-                return availableVoices.find((voice) => voice.name === knownVoice[0]);
+                return preferredVoices.find((voice) => voice.name === knownVoice[0]);
             }
         }
 
-        return availableVoices[0];
+        return preferredVoices[0];
     }
 
     /**

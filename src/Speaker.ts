@@ -135,6 +135,13 @@ export interface SpeakerBoundaryEvent extends Event {
     };
 }
 
+export interface SpeakerSentenceEvent extends Event {
+    data: {
+        sentence: SentenceToken | null;
+        block: BlockToken | null;
+    };
+}
+
 export interface SpeakerEndEvent extends Event {
     data: undefined;
 }
@@ -167,6 +174,7 @@ export interface SpeakerErrorEvent extends Event {
 export class Speaker extends Emitter<{
     start: SpeakerStartEvent;
     boundary: SpeakerBoundaryEvent;
+    sentence: SpeakerSentenceEvent;
     end: SpeakerEndEvent;
     cancel: SpeakerCancelEvent;
     play: SpeakerPlayEvent;
@@ -299,10 +307,18 @@ export class Speaker extends Emitter<{
                     sentences.push(token);
                     break;
                 case TokenType.BLOCK: {
+                    const block = token as BlockToken;
                     const queue: Utterance[] = [];
+                    const sentencesMap = new Map<BoundaryToken, SentenceToken>();
+                    for (const sentenceToken of sentences) {
+                        for (const boundaryToken of sentenceToken.tokens) {
+                            sentencesMap.set(boundaryToken, sentenceToken);
+                        }
+                    }
 
-                    for (let index = 0, len = token.tokens.length; index < len; index++) {
-                        const childToken = token.tokens[index];
+                    let currentSentence: SentenceToken | null = null;
+                    for (let index = 0, len = block.tokens.length; index < len; index++) {
+                        const childToken = block.tokens[index];
                         if (!boundaries.includes(childToken)) {
                             continue;
                         }
@@ -312,30 +328,46 @@ export class Speaker extends Emitter<{
 
                         const language = normalizeLanguage(childToken.lang || this.#lang);
                         const voices = normalizeVoices(childToken.voice || '') || null;
+                        const sentence = sentencesMap.get(childToken) ?? null;
 
                         if (
                             !currentUtterance ||
                             currentUtterance.lang !== language ||
-                            currentUtterance.voices !== voices
+                            currentUtterance.voices !== voices ||
+                            currentSentence !== sentence
                         ) {
-                            currentUtterance = new Utterance(this.#rate, language, childToken.voiceType, voices);
-                            currentUtterance.on('boundary', (currentToken) => {
+                            // utterances never span multiple sentences: some voices do not dispatch boundary events,
+                            // so the utterance start is the only hook available to track the reading progress.
+                            const utterance: Utterance = new Utterance(
+                                this.#rate,
+                                language,
+                                childToken.voiceType,
+                                voices
+                            );
+                            utterance.on('start', () => {
+                                // no boundary has been met yet: at least flag the sentence as the current one.
+                                this.#currentBoundary = utterance.getFirstToken();
+                                this.trigger('sentence', {
+                                    block,
+                                    sentence,
+                                });
+                            });
+                            utterance.on('boundary', (currentToken) => {
                                 // a boundary had been met.
                                 this.#currentBoundary = currentToken as BoundaryToken;
                                 this.trigger('boundary', {
                                     token: currentToken,
-                                    block: token as BlockToken,
-                                    sentence:
-                                        sentences.find((sentenceToken) =>
-                                            sentenceToken.tokens.includes(currentToken)
-                                        ) ?? null,
+                                    block,
+                                    sentence,
                                 });
                             });
-                            queue.push(currentUtterance);
+                            currentSentence = sentence;
+                            currentUtterance = utterance;
+                            queue.push(utterance);
                         }
 
-                        if (currentUtterance.length || childToken.text.trim()) {
-                            currentUtterance.addToken(childToken);
+                        if (currentUtterance?.length || childToken.text.trim()) {
+                            currentUtterance?.addToken(childToken);
                         }
                     }
 
@@ -526,7 +558,11 @@ export class Speaker extends Emitter<{
 
         let lastBlock: BlockToken | null = null;
         let lastSentence: SentenceToken | null = null;
-        this.on('boundary', ({ token, sentence, block }) => {
+        const updateHighlights = (
+            block: BlockToken | null,
+            sentence: SentenceToken | null,
+            token: BoundaryToken | null
+        ) => {
             let addBlock = false;
             let addSentence = false;
             forceRepaint(() => {
@@ -553,6 +589,11 @@ export class Speaker extends Emitter<{
                     boundariesHighlight?.add(createRange(token));
                 }
             });
-        });
+        };
+
+        // voices that do not dispatch boundary events only trigger this one:
+        // highlight the sentence being spoken, even if the word cannot be tracked.
+        this.on('sentence', ({ sentence, block }) => updateHighlights(block, sentence, null));
+        this.on('boundary', ({ token, sentence, block }) => updateHighlights(block, sentence, token));
     }
 }

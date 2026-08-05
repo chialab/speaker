@@ -55,6 +55,21 @@ speaker.setupHighlighter({
 > [!WARNING]  
 > The client must support [CSS Highlights API](https://developer.mozilla.org/en-US/docs/Web/API/CSS_Custom_Highlight_API) to enable highlighting. ([caniuse.com](https://caniuse.com/mdn-api_highlight))
 
+> [!NOTE]  
+> Some voices do not dispatch boundary events: with those, words cannot be tracked and only the current sentence (and block) gets highlighted.
+
+If you need to handle highlighting on your own, listen the `sentence` and `boundary` events:
+
+```js
+speaker.on('sentence', ({ sentence, block }) => {
+    // the speaker moved to a new sentence.
+});
+
+speaker.on('boundary', ({ token, sentence, block }) => {
+    // the speaker moved to a new word, only for voices supporting boundary events.
+});
+```
+
 #### Highlights colors
 
 You can stylize highlighted words, sentences and blocks via CSS:
