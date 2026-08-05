@@ -38,8 +38,43 @@ const speaker = new Speaker(article);
 ```js
 speaker.play(); // Play or resume playback
 speaker.pause(); // Pause
-speaker.stop(); // Stop
+speaker.cancel(); // Stop
 ```
+
+### Adapters
+
+By default, `Speaker` uses the native browser [SpeechSynthesis](https://developer.mozilla.org/en-US/docs/Web/API/SpeechSynthesis) API. You can swap it for any other engine implementing the `SpeechAdapter` interface by passing an `adapter` instance:
+
+```js
+import { Speaker, EspeakAdapter } from '@chialab/speaker';
+
+const speaker = new Speaker(article, {
+    adapter: new EspeakAdapter(),
+});
+```
+
+#### eSpeak NG (WASM)
+
+`EspeakAdapter` uses [eSpeak NG](https://github.com/espeak-ng/espeak-ng) compiled to WebAssembly to synthesize speech client-side, without depending on the browser's SpeechSynthesis support (or its installed voices). It exposes the same playback, pause/resume, rate and boundary/highlighting features as the native adapter, so it can be used as a drop-in replacement.
+
+It requires the optional `@echogarden/espeak-ng-emscripten` peer dependency (a ~24MB WASM module, GPL-3.0 licensed), which is only downloaded by consumers that actually import `EspeakAdapter`:
+
+```
+npm i @echogarden/espeak-ng-emscripten
+```
+
+> [!NOTE]
+> If your bundler tries to pre-process the `@echogarden/espeak-ng-emscripten` package (e.g. Vite's dependency
+> pre-bundling), exclude it so it can locate its own `.data` file at runtime:
+>
+> ```js
+> // vite.config.js
+> export default {
+>     optimizeDeps: {
+>         exclude: ['@echogarden/espeak-ng-emscripten'],
+>     },
+> };
+> ```
 
 ### Highlight
 

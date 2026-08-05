@@ -37,10 +37,19 @@
     "check": "tsc --noEmit",
     "lint": "biome check ."
   },
+  "peerDependencies": {
+    "@echogarden/espeak-ng-emscripten": "^0.3.0"
+  },
+  "peerDependenciesMeta": {
+    "@echogarden/espeak-ng-emscripten": {
+      "optional": true
+    }
+  },
   "devDependencies": {
     "@biomejs/biome": "^2.0.0",
     "@changesets/cli": "^2.23.0",
     "@chialab/vite-plugin-isolated-decl": "^0.1.5",
+    "@echogarden/espeak-ng-emscripten": "^0.3.5",
     "@readium/speech": "github:readium/speech",
     "@types/node": "^24.0.0",
     "@vitejs/plugin-basic-ssl": "^2.1.0",

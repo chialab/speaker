@@ -1,6 +1,7 @@
 import { Adapter } from './Adapter';
 import { Emitter, type Event } from './Emitter';
 import { createRange } from './Range';
+import type { SpeechAdapter } from './SpeechAdapter';
 import {
     type BlockToken,
     type BoundaryToken,
@@ -33,6 +34,11 @@ export interface SpeakerOptions {
      * The default language.
      */
     lang: string;
+    /**
+     * The speech engine adapter to use. Defaults to the native browser SpeechSynthesis adapter.
+     * Pass an `EspeakAdapter` instance to use eSpeak NG (WASM) instead.
+     */
+    adapter?: SpeechAdapter;
     /**
      * The root element of the document to speak.
      */
@@ -177,7 +183,7 @@ export class Speaker extends Emitter<{
     #rate: number;
     #lang: string;
     #element: HTMLElement;
-    #adapter: Adapter;
+    #adapter: SpeechAdapter;
     #options: SpeakerOptions;
     #range: Range | null = null;
     #tokensWalker: TokenWalker | null = null;
@@ -200,7 +206,7 @@ export class Speaker extends Emitter<{
         super();
 
         this.#element = root;
-        this.#adapter = new Adapter();
+        this.#adapter = options.adapter || new Adapter();
         this.#options = {
             rate: 1,
             ignore: '[aria-hidden]',

@@ -1,4 +1,5 @@
 import { Deferred } from './Deferred';
+import type { SpeechAdapter } from './SpeechAdapter';
 import type { BoundaryToken } from './Tokenizer';
 import type { Utterance } from './Utterance';
 import * as voicesLoader from './voices/index';
@@ -129,7 +130,7 @@ function awaitTimeout(time = 100) {
 /**
  * A Text2Speech adapter which uses native browser SpeechSynthesis.
  */
-export class Adapter {
+export class Adapter implements SpeechAdapter {
     #queue: Utterance[] | null = null;
     #utterances: Map<Utterance, SpeechSynthesisUtterance> = new Map();
     #playbackDeferred: Deferred | null = null;

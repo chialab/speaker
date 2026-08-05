@@ -8,6 +8,11 @@ export default defineConfig({
     build: {
         outDir: 'public',
     },
+    optimizeDeps: {
+        // the eSpeak NG Emscripten module locates its own `.data` file at runtime; let it be
+        // requested as-is instead of being pre-bundled.
+        exclude: ['@echogarden/espeak-ng-emscripten'],
+    },
     test: {
         coverage: {
             provider: 'istanbul',

@@ -124,26 +124,35 @@
 
     <body>
         <nav>
-            <button id="all">volume_up</button>
             <button
+                type="button"
+                id="all"
+            >
+                volume_up
+            </button>
+            <button
+                type="button"
                 id="play"
                 disabled
             >
                 play_arrow
             </button>
             <button
+                type="button"
                 id="stop"
                 disabled
             >
                 stop
             </button>
             <button
+                type="button"
                 id="prev_token"
                 disabled
             >
                 keyboard_arrow_left
             </button>
             <button
+                type="button"
                 id="next_token"
                 disabled
             >
@@ -160,6 +169,15 @@
                 <option value="1.25">1.25x</option>
                 <option value="1.5">1.5x</option>
                 <option value="2">2x</option>
+            </select>
+            <select id="engine">
+                <option
+                    value="native"
+                    selected
+                >
+                    Browser SpeechSynthesis
+                </option>
+                <option value="espeak">eSpeak NG (WASM)</option>
             </select>
         </nav>
         <article id="main">
@@ -208,21 +226,72 @@
             src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.5/MathJax.js?config=TeX-MML-AM_CHTML"
         ></script>
         <script type="module">
-        import { Speaker } from './src/index';
+        import { Adapter, EspeakAdapter, Speaker } from './src/index';
 
         const readButton = document.querySelector('#all');
         const playButton = document.querySelector('#play');
         const stopButton = document.querySelector('#stop');
         const rateSelect = document.querySelector('#rate');
+        const engineSelect = document.querySelector('#engine');
         const prevTokenButton = document.querySelector('#prev_token');
         const nextTokenButton = document.querySelector('#next_token');
         const article = document.querySelector('article');
-        const speaker = new Speaker(article);
-        console.log(speaker);
 
-        speaker.setupHighlighter({
-            boundaries: true,
-            sentences: true,
+        function createAdapter() {
+            return engineSelect.value === 'espeak' ? new EspeakAdapter() : new Adapter();
+        }
+
+        let currentEngine = engineSelect.value;
+        let speaker = new Speaker(article, { adapter: createAdapter() });
+
+        function setupSpeaker() {
+            speaker.setupHighlighter({
+                boundaries: true,
+                sentences: true,
+            });
+
+            speaker.on('play', () => {
+                playButton.disabled = false;
+                playButton.textContent = 'pause';
+                stopButton.disabled = false;
+                prevTokenButton.disabled = false;
+                nextTokenButton.disabled = false;
+            });
+
+            speaker.on('pause', () => {
+                playButton.textContent = 'play_arrow';
+            });
+
+            speaker.on('cancel', () => {
+                playButton.disabled = true;
+                stopButton.disabled = true;
+                prevTokenButton.disabled = true;
+                nextTokenButton.disabled = true;
+            });
+
+            speaker.on('end', () => {
+                playButton.disabled = true;
+                stopButton.disabled = true;
+                prevTokenButton.disabled = true;
+                nextTokenButton.disabled = true;
+            });
+
+            speaker.on('error', (err) => {
+                alert(err.message);
+            });
+        }
+
+        setupSpeaker();
+
+        engineSelect.addEventListener('change', () => {
+            if (speaker.active) {
+                alert('Stop the current playback before switching engine.');
+                engineSelect.value = currentEngine;
+                return;
+            }
+            currentEngine = engineSelect.value;
+            speaker = new Speaker(article, { adapter: createAdapter() });
+            setupSpeaker();
         });
 
         readButton.addEventListener('click', async (event) => {
@@ -271,36 +340,6 @@
             if (speaker.active) {
                 speaker.forward();
             }
-        });
-
-        speaker.on('play', () => {
-            playButton.disabled = false;
-            playButton.textContent = 'pause';
-            stopButton.disabled = false;
-            prevTokenButton.disabled = false;
-            nextTokenButton.disabled = false;
-        });
-
-        speaker.on('pause', () => {
-            playButton.textContent = 'play_arrow';
-        });
-
-        speaker.on('cancel', () => {
-            playButton.disabled = true;
-            stopButton.disabled = true;
-            prevTokenButton.disabled = true;
-            nextTokenButton.disabled = true;
-        });
-
-        speaker.on('end', () => {
-            playButton.disabled = true;
-            stopButton.disabled = true;
-            prevTokenButton.disabled = true;
-            nextTokenButton.disabled = true;
-        });
-
-        speaker.on('error', (err) => {
-            alert(err.message);
         });
 
         document.addEventListener('click', (event) => {
