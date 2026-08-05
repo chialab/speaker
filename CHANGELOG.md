@@ -1,5 +1,17 @@
 # @chialab/speaker
 
+## 3.6.0
+
+### Minor Changes
+
+- ddd9ffb: Collect remote voices instead of filtering them out, and deprioritize voices known to not dispatch boundary events (Google ones) which are now used only as fallback.
+- ddd9ffb: Add a `sentence` event, triggered when an utterance starts speaking. Utterances are now scoped to a single sentence, so the current sentence can be highlighted even when the voice does not dispatch boundary events.
+
+### Patch Changes
+
+- 6283979: Use the node range for alternative texts, instead of computing offsets from the alternative text length.
+- 220880f: Remove utterance if it doesn't have an available voice.
+
 ## 3.5.5
 
 ### Patch Changes
