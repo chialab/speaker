@@ -1,5 +1,11 @@
 # @chialab/speaker
 
+## 3.6.1
+
+### Patch Changes
+
+- 040ad15: Fix typings.
+
 ## 3.6.0
 
 ### Minor Changes
