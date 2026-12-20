@@ -4,11 +4,18 @@ on:
   push:
     branches: ['main']
 
+# Allow only one concurrent deployment, without canceling the one in progress.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
 jobs:
   build:
     name: Build
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
     steps:
       - name: Checkout the repository
         uses: actions/checkout@v7
@@ -21,16 +28,16 @@ jobs:
 
       - name: Setup Pages
         id: pages
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@v6
 
       - name: Install project dependencies
-        run: yarn install
+        run: yarn install --frozen-lockfile
 
       - name: Build Documentation
-        run: yarn build:demo
+        run: yarn docs:build
 
       - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: public
 
@@ -50,4 +57,4 @@ jobs:
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
