@@ -1,5 +1,6 @@
-import { Adapter } from './Adapter';
+import { Adapter, hasVoice } from './Adapter';
 import { Emitter, type Event } from './Emitter';
+import { type DetectLanguageOptions, detectLanguage } from './LanguageDetector';
 import { createRange } from './Range';
 import {
     type BlockToken,
@@ -66,6 +67,16 @@ export interface SpeakerOptions {
      * Map per language of symbol -> spoken word (e.g. { en: { '<': 'less than', '>': 'greater than' } }).
      */
     symbolsToWords?: Record<string, Record<string, string>>;
+    /**
+     * Detect the language of the text that has no language set inside the root element
+     * (the `lang` of the document does not count, since a page can embed text in other languages).
+     * Each block is detected as a whole, then each of its sentences long enough to be told apart,
+     * so that a quotation in another language is read with its own voice.
+     * A language is used only when detected confidently and when a voice can speak it:
+     * otherwise the default language is used.
+     * Pass `true` to use the browser Language Detector API, or options to tune it or to use another backend.
+     */
+    detectLanguage?: boolean | DetectLanguageOptions;
 }
 
 /**
@@ -316,19 +327,25 @@ export class Speaker extends Emitter<{
                         }
                     }
 
-                    let currentSentence: SentenceToken | null = null;
-                    for (let index = 0, len = block.tokens.length; index < len; index++) {
-                        const childToken = block.tokens[index];
-                        if (!boundaries.includes(childToken)) {
-                            continue;
-                        }
-                        if (!this.#adapter.canSpeech(childToken)) {
-                            continue;
-                        }
+                    const blockTokens = block.tokens.filter(
+                        (childToken) => boundaries.includes(childToken) && this.#adapter.canSpeech(childToken)
+                    );
+                    const walker: TokenWalker | null = this.#tokensWalker;
+                    const detectedLanguages = await this.detectLanguages(blockTokens, sentencesMap);
+                    if (this.#tokensWalker !== walker) {
+                        // the speech has been canceled or restarted while detecting.
+                        return;
+                    }
 
-                        const language = normalizeLanguage(childToken.lang || this.#lang);
-                        const voices = normalizeVoices(childToken.voice || '') || null;
+                    let currentSentence: SentenceToken | null = null;
+                    for (const childToken of blockTokens) {
                         const sentence = sentencesMap.get(childToken) ?? null;
+                        const language = normalizeLanguage(
+                            (!this.hasOwnLang(childToken) && detectedLanguages.get(sentence)) ||
+                                childToken.lang ||
+                                this.#lang
+                        );
+                        const voices = normalizeVoices(childToken.voice || '') || null;
 
                         if (
                             !currentUtterance ||
@@ -478,6 +495,80 @@ export class Speaker extends Emitter<{
         this.#adapter.cancel(true);
         this.#tokensWalker.currentToken = boundary;
         this.#tokensWalker.nextGroup(TokenType.SENTENCE);
+    }
+
+    /**
+     * Check if a token has a language set inside the root element.
+     * @param token The token to check.
+     * @returns True if an element inside the root sets the language of the token.
+     */
+    private hasOwnLang(token: BoundaryToken): boolean {
+        const parentElement =
+            token.startNode.nodeType === Node.ELEMENT_NODE
+                ? (token.startNode as Element)
+                : token.startNode.parentElement;
+        const langElement = parentElement?.closest('[lang]');
+        if (!parentElement || !langElement) {
+            return false;
+        }
+
+        const root = this.#options.root;
+        const rootElement = (typeof root === 'string' ? parentElement.closest(root) : root) ?? this.#element;
+        return rootElement.contains(langElement);
+    }
+
+    /**
+     * Detect the languages of the sentences of a block which have no language set.
+     * The block is detected as a whole, then each sentence: a sentence takes the language of the block
+     * unless its own is detected.
+     * @param tokens The tokens of the block to speak.
+     * @param sentencesMap The sentence of each token.
+     * @returns The detected language of each sentence, if any.
+     */
+    private async detectLanguages(
+        tokens: BoundaryToken[],
+        sentencesMap: Map<BoundaryToken, SentenceToken>
+    ): Promise<Map<SentenceToken | null, string>> {
+        const detected = new Map<SentenceToken | null, string>();
+        const option = this.#options.detectLanguage;
+        if (!option) {
+            return detected;
+        }
+
+        const options: DetectLanguageOptions = option === true ? {} : option;
+        const expectedLanguages = options.expectedLanguages ?? [
+            this.#lang,
+            ...(typeof navigator !== 'undefined' ? navigator.languages || [] : []),
+        ];
+        const detect = async (text: string) => {
+            const lang = await detectLanguage(text, { ...options, expectedLanguages });
+            return lang && (await hasVoice(lang)) ? lang : null;
+        };
+
+        const texts = new Map<SentenceToken | null, string[]>();
+        for (const token of tokens) {
+            if (this.hasOwnLang(token)) {
+                continue;
+            }
+            const sentence = sentencesMap.get(token) ?? null;
+            const text = texts.get(sentence) ?? [];
+            text.push(token.text);
+            texts.set(sentence, text);
+        }
+        if (!texts.size) {
+            return detected;
+        }
+
+        const blockLang = await detect([...texts.values()].map((text) => text.join(' ')).join(' '));
+        const sentenceLangs = await Promise.all([...texts.values()].map((text) => detect(text.join(' '))));
+        [...texts.keys()].forEach((sentence, index) => {
+            const lang = sentenceLangs[index] ?? blockLang;
+            if (lang) {
+                detected.set(sentence, lang);
+            }
+        });
+
+        return detected;
     }
 
     /**

@@ -101,6 +101,37 @@ export function getVoices(timeoutTime = 2000, filterLocals = false): Promise<Spe
     return VOICES_PROMISE;
 }
 
+/**
+ * Check if a voice matches a language, by its full tag or by its primary subtag.
+ * @param voice The voice to check.
+ * @param lang The language.
+ * @returns True if the voice can speak the language.
+ */
+function matchesLanguage(voice: SpeechSynthesisVoice, lang: string): boolean {
+    const normalizedLang = lang.toLowerCase().replace('_', '-');
+    const shortLang = normalizedLang.split('-')[0];
+    const voiceLang = voice.lang.toLowerCase().replace('_', '-');
+    return voiceLang === normalizedLang || voiceLang.split('-')[0] === shortLang;
+}
+
+/**
+ * Check if the speech synthesis has a voice for a language.
+ * @param lang The language, as a BCP 47 language tag.
+ * @returns A promise that resolves true when a voice can speak the language.
+ */
+export async function hasVoice(lang: string): Promise<boolean> {
+    if (!checkSupport() || !lang) {
+        return false;
+    }
+
+    try {
+        const voices = await getVoices();
+        return voices.some((voice) => matchesLanguage(voice, lang));
+    } catch {
+        return false;
+    }
+}
+
 let rejectInterval: (() => void) | undefined;
 
 /**
