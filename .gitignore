@@ -18,3 +18,7 @@ yarn-error.log
 /public
 /types
 /coverage
+
+# DOCS
+/docs/.vitepress/cache
+/docs/.vitepress/dist

@@ -4,6 +4,8 @@
 
 [![NPM](https://img.shields.io/npm/v/@chialab/speaker.svg)](https://www.npmjs.com/package/@chialab/speaker)
 
+📖 **[Documentation and live demos](https://chialab.github.io/speaker/)**
+
 ---
 
 ## Get the library
@@ -110,6 +112,20 @@ yarn build
 ```
 
 This will generate the ESM and CJS bundles in the `dist` folder and declaration files in the `types` folder.
+
+### Documentation
+
+The documentation is a [VitePress](https://vitepress.dev) site in the `docs` folder, deployed to GitHub Pages on every push to `main`. Its live demos run the sources of the library. Start it locally with:
+
+```
+yarn docs:dev
+```
+
+and build it in the `public` folder with:
+
+```
+yarn docs:build
+```
 
 ---
 

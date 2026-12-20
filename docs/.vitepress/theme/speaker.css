@@ -1,0 +1,59 @@
+/* Highlights of the Speaker, as documented in the guide. */
+:root {
+    --speaker-highlight-color: #ffc800;
+    --speaker-boundary-color: #ff9300;
+}
+
+::highlight(speaker-blocks-highlight) {
+    background-color: color-mix(in srgb, #ffc800 15%, transparent);
+}
+
+::highlight(speaker-sentences-highlight) {
+    color: oklch(0.145 0 0);
+    background-color: color-mix(in srgb, #ffc800 60%, transparent);
+}
+
+::highlight(speaker-boundaries-highlight) {
+    color: oklch(0.145 0 0);
+    background-color: #ff9300;
+}
+
+/* Tokens hovered in the tokenizer demos. */
+::highlight(speaker-docs-token) {
+    color: oklch(0.145 0 0);
+    background-color: color-mix(in srgb, #ff9300 70%, transparent);
+}
+
+@media (forced-colors: active) {
+    ::highlight(speaker-sentences-highlight),
+    ::highlight(speaker-docs-token) {
+        color: HighlightText;
+        background-color: Highlight;
+    }
+
+    ::highlight(speaker-boundaries-highlight) {
+        color: SelectedItemText;
+        background-color: SelectedItem;
+    }
+}
+
+/* Inline media and fields inside the demos, so that they do not start a new block. */
+.vp-doc :is(.speaker-demo-content, .token-viewer-content) :is(img, svg) {
+    display: inline-block;
+    vertical-align: middle;
+}
+
+.vp-doc :is(.speaker-demo-content, .token-viewer-content) :is(input, select) {
+    padding: 0 0.375rem;
+    background: var(--vp-c-bg);
+    border: 1px solid var(--vp-c-border);
+    border-radius: 0.25rem;
+}
+
+.vp-doc :is(.speaker-demo-content, .token-viewer-content) button {
+    display: inline-flex;
+    padding: 0.25rem;
+    vertical-align: middle;
+    border: 1px solid var(--vp-c-border);
+    border-radius: 0.25rem;
+}
