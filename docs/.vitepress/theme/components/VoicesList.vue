@@ -18,10 +18,10 @@
     const failure = ref<string | null>(null);
     const rows = shallowRef<VoiceRow[]>([]);
     const filter = ref('');
-    const selected = ref<VoiceRow | null>(null);
+    const selected = shallowRef<VoiceRow | null>(null);
 
     const sample = ref<HTMLElement | null>(null);
-    const { status, toggle, stop } = useSpeaker(sample, {
+    const { status, play, stop } = useSpeaker(sample, {
         highlighter: { boundaries: true },
     });
 
@@ -51,7 +51,7 @@
         await stop();
         selected.value = row;
         // wait for the sample to get the lang and the voice of the selected row.
-        requestAnimationFrame(() => toggle());
+        requestAnimationFrame(() => play());
     };
 
     onMounted(async () => {
