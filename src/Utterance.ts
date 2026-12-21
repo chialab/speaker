@@ -122,9 +122,9 @@ export class Utterance extends Emitter<{
      * Add token to utterance.
      * @param token The token to add.
      */
-    addToken(token: BoundaryToken): void {
+    addToken(token: BoundaryToken, spokenText: string = token.text): void {
         const index = this.#text ? this.#text.length + 1 : this.#text.length;
-        const text = token.text.trim();
+        const text = spokenText.trim();
 
         this.#tokens.push({
             token,
