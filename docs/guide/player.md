@@ -132,5 +132,3 @@ speaker.on('error', (error) => {
 - **Stop the reading** when the content goes away: a single page application must call `cancel()` before removing the article from the page.
 - **One speaker at a time**: speech synthesis is shared by the whole page, so stop the active speaker before starting another one.
 - **Respect the language** of the content with `lang` attributes, so every part is read with the right voice.
-
-To use the player in a component framework, see [Frameworks](./frameworks).

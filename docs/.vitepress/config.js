@@ -118,10 +118,6 @@ export default defineConfig({
                         text: 'Build a player',
                         link: '/guide/player',
                     },
-                    {
-                        text: 'Frameworks',
-                        link: '/guide/frameworks',
-                    },
                 ],
             },
             {
