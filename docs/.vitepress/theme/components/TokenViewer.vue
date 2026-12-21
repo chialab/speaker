@@ -270,29 +270,25 @@
         font-size: 0.875rem;
     }
 
-    .token-viewer ol {
-        margin: 0 !important;
-        padding: 0 !important;
+    .token-viewer-blocks,
+    .token-viewer-sentences {
+        margin: 0;
+        padding: 0;
         list-style: none;
     }
 
-    .token-viewer li {
-        margin: 0 !important;
+    .token-viewer-block,
+    .token-viewer-sentence {
+        margin: 0;
     }
 
-    .token-viewer-blocks {
+    .token-viewer .token-viewer-blocks {
         display: flex;
         flex-direction: column;
-        gap: 0.5rem;
+        gap: 1rem;
         max-height: 24rem;
         overflow: auto;
-        padding: 0.75rem 1rem !important;
-    }
-
-    .token-viewer-block {
-        padding: 0.5rem;
-        border: 1px dashed var(--vp-c-border);
-        border-radius: 0.5rem;
+        padding: 0.75rem 1rem;
     }
 
     .token-viewer-sentences {
