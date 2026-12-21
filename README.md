@@ -100,16 +100,30 @@ You can stylize highlighted words, sentences and blocks via CSS:
 Install the dependencies
 
 ```
-yarn
+pnpm install
 ```
 
 and run the `build` script:
 
 ```
-yarn build
+pnpm build
 ```
 
 This will generate the ESM and CJS bundles in the `dist` folder and declaration files in the `types` folder.
+
+### Documentation
+
+The documentation is a [VitePress](https://vitepress.dev) site in the `docs` folder, deployed to GitHub Pages on every push to `main`. Its live demos run the sources of the library. Start it locally with:
+
+```
+pnpm docs:dev
+```
+
+and build it in the `public` folder with:
+
+```
+pnpm docs:build
+```
 
 ---
 

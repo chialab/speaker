@@ -26,22 +26,22 @@
   "bugs": {
     "url": "https://github.com/chialab/speaker/issues"
   },
-  "homepage": "https://www.chialab.io/p/speaker",
+  "homepage": "https://chialab.github.io/speaker/",
   "author": "Chialab <dev@chialab.io> (https://www.chialab.it)",
   "scripts": {
-    "prepare": "node scripts/prepare.js && biome format --write src/voices/",
-    "dev": "vite",
     "build": "vite build --config vite.config.lib.ts",
-    "build:demo": "vite build",
     "test": "vitest run",
     "check": "tsc --noEmit",
-    "lint": "biome check ."
+    "lint": "biome check .",
+    "docs:dev": "vitepress dev docs",
+    "docs:build": "vitepress build docs",
+    "docs:preview": "vitepress preview docs",
+    "voices": "node scripts/voices.js && biome format --write src/voices/"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.0.0",
     "@changesets/cli": "^2.23.0",
     "@chialab/vite-plugin-isolated-decl": "^0.1.5",
-    "@readium/speech": "github:readium/speech",
     "@types/node": "^24.0.0",
     "@vitejs/plugin-basic-ssl": "^2.1.0",
     "@vitest/browser": "^4.0.0",
@@ -52,7 +52,8 @@
     "rimraf": "^6.0.0",
     "typescript": "^7.0.0",
     "vite": "^8.0.0",
+    "vitepress": "^2.0.0-alpha.19",
     "vitest": "^4.0.0"
   },
-  "packageManager": "yarn@1.22.22+sha1.ac34549e6aa8e7ead463a7407e1c7390f61a6610"
+  "packageManager": "pnpm@12.2.1+sha512.f55ca68aacb9eb5ab69c66f828a98af89a32286703aef1f8da131ca7eab4d677f34bfa85e186467a919c0799df8b6f4aa240f7dc2919b33b3273190104162616"
 }
