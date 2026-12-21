@@ -90,19 +90,6 @@ You can stylize highlighted words, sentences and blocks via CSS:
 
 ---
 
-### Language detection
-
-Detect the language of the text that has no `lang` attribute, so that each block and sentence is read with a voice of its language (with the [Language Detector API](https://developer.mozilla.org/docs/Web/API/LanguageDetector) of the browser, or a backend of your own):
-
-```js
-const speaker = new Speaker(article, {
-    lang: 'en', // the fallback when no language is detected
-    detectLanguage: true,
-});
-```
-
-See [Language detection](https://chialab.github.io/speaker/guide/language) for how it works, its options and browser support.
-
 ## Development
 
 [![Build status](https://github.com/chialab/speaker/workflows/Main/badge.svg)](https://github.com/chialab/speaker/actions?query=workflow%3ABuild)
