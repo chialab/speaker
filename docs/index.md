@@ -35,7 +35,7 @@ features:
       link: /guide/player
 ---
 
-<div class="container home-demo">
+<div class="home-demo">
 
 ## Try it
 
@@ -59,13 +59,13 @@ Press play to listen to this page fragment, or select a few words to read only t
 
 <style>
 .home-demo {
-    margin: 0 auto;
-    padding-top: 4rem;
-    padding-bottom: 4rem;
+    padding: 4rem 0;
 }
 
 .home-demo h2 {
     margin: 0 0 0.5rem;
+    padding-top: 0;
+    border-top: 0;
     font-size: 1.5rem;
     font-weight: 600;
 }
