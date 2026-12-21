@@ -1,9 +1,12 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { Adapter } from './Adapter';
+import { Deferred } from './Deferred';
 import type { LanguageDetectorBackend } from './LanguageDetector';
 import { Speaker } from './Speaker';
 import { type BoundaryToken, type SentenceToken, TokenType, tokenize } from './Tokenizer';
 
 const VOICES = [
+    { name: 'Filipino', lang: 'fil-PH', localService: true, default: false, voiceURI: 'fil' },
     { name: 'Italian', lang: 'it-IT', localService: true, default: false, voiceURI: 'it' },
     { name: 'English', lang: 'en-US', localService: true, default: true, voiceURI: 'en' },
 ] as SpeechSynthesisVoice[];
@@ -70,6 +73,60 @@ describe('speaker language detection', () => {
     afterEach(() => {
         container.remove();
         vi.restoreAllMocks();
+    });
+
+    function capturePlayback() {
+        const done = new Deferred();
+        done.resolve();
+        return vi.spyOn(Adapter.prototype, 'play').mockResolvedValue(done);
+    }
+
+    test('can cancel while detecting the first block', async () => {
+        container.textContent = 'Il gatto dorme sul divano tutto il pomeriggio.';
+        const entered = new Deferred();
+        const release = new Deferred();
+        const speaker = new Speaker(container, {
+            detectLanguage: {
+                backend: async () => {
+                    entered.resolve();
+                    await release.promise();
+                    return [{ lang: 'it', confidence: 1 }];
+                },
+            },
+        });
+        const playback = capturePlayback();
+        const canceled = vi.fn();
+        speaker.on('cancel', canceled);
+        const playing = speaker.play();
+        await entered.promise();
+        try {
+            await speaker.cancel();
+        } finally {
+            release.resolve();
+            await playing;
+        }
+        expect(canceled).toHaveBeenCalledTimes(1);
+        expect(playback).not.toHaveBeenCalled();
+    });
+
+    test('queues a detected three-letter language unchanged', async () => {
+        container.textContent = 'Ang bata ay nagbabasa ng isang magandang aklat.';
+        const speaker = new Speaker(container, {
+            detectLanguage: { backend: async () => [{ lang: 'fil', confidence: 1 }] },
+        });
+        const playback = capturePlayback();
+        await speaker.play();
+        expect(playback.mock.calls[0][0]?.[0].lang).toBe('fil');
+    });
+
+    test('speaks comparison symbols in the detected language', async () => {
+        container.textContent = 'Il risultato del confronto è sempre 3 < 5.';
+        const speaker = new Speaker(container, { lang: 'en', detectLanguage: { backend } });
+        const playback = capturePlayback();
+        await speaker.play();
+        const utterance = playback.mock.calls[0][0]?.[0];
+        expect(utterance?.lang).toBe('it');
+        expect(utterance?.getText()).toContain('3 minore 5');
     });
 
     test('should not detect languages by default', async () => {

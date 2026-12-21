@@ -2,6 +2,7 @@ import { Adapter, hasVoice } from './Adapter';
 import { Emitter, type Event } from './Emitter';
 import { type DetectLanguageOptions, detectLanguage } from './LanguageDetector';
 import { createRange } from './Range';
+import { substituteSymbols } from './symbols';
 import {
     type BlockToken,
     type BoundaryToken,
@@ -110,12 +111,12 @@ function getLang() {
  * @returns Formatted language string.
  */
 function normalizeLanguage(language: string) {
-    const splitted = language.split(/[-_]/);
-    splitted[0] = splitted[0].substring(0, 2).toLowerCase();
-    if (splitted[1]) {
-        splitted[1] = splitted[1].substring(0, 2).toUpperCase();
+    const tag = language.replace(/_/g, '-');
+    try {
+        return Intl.getCanonicalLocales(tag)[0] ?? tag;
+    } catch {
+        return tag;
     }
-    return splitted.join('-');
 }
 
 /**
@@ -249,11 +250,13 @@ export class Speaker extends Emitter<{
      * Cancel the current speech.
      */
     async cancel(): Promise<void> {
-        if (!this.active) {
+        if (!this.active && !this.#tokensWalker) {
             throw 'missing active speech';
         }
         try {
-            await this.#adapter.cancel();
+            if (this.active) {
+                await this.#adapter.cancel();
+            }
             this.clear();
             await this.trigger('cancel');
         } catch {
@@ -287,14 +290,13 @@ export class Speaker extends Emitter<{
 
         this.#range = range || null;
 
-        await this.trigger('loading');
-
+        const symbols = this.#options.symbolsToWords ?? DEFAULT_SYMBOLS_TO_WORDS;
         let played = false;
         let currentUtterance: Utterance | null = null;
         let sentences: SentenceToken[] = [];
         let boundaries: BoundaryToken[] = [];
 
-        this.#tokensWalker = new TokenWalker(this.#element, TokenType.ALL, {
+        const walker = new TokenWalker(this.#element, TokenType.ALL, {
             range: range || undefined,
             ignore: this.#options.ignore,
             root: this.#options.root,
@@ -303,12 +305,18 @@ export class Speaker extends Emitter<{
             textFilterRegexp: this.#options.textFilterRegexp,
             textFilterReplacement: this.#options.textFilterReplacement,
             notableAbbreviations: this.#options.notableAbbreviations,
-            symbolsToWords: this.#options.symbolsToWords ?? DEFAULT_SYMBOLS_TO_WORDS,
+            symbolsToWords: this.#options.detectLanguage ? undefined : symbols,
             defaultLang: this.#lang,
         });
 
-        let token: SentenceToken | BlockToken | BoundaryToken | null = null;
-        while ((token = this.#tokensWalker.nextToken())) {
+        this.#tokensWalker = walker;
+        await this.trigger('loading');
+
+        while (this.#tokensWalker === walker) {
+            const token = walker.nextToken();
+            if (!token) {
+                break;
+            }
             switch (token.type) {
                 case TokenType.BOUNDARY:
                     boundaries.push(token as BoundaryToken);
@@ -330,7 +338,6 @@ export class Speaker extends Emitter<{
                     const blockTokens = block.tokens.filter(
                         (childToken) => boundaries.includes(childToken) && this.#adapter.canSpeech(childToken)
                     );
-                    const walker: TokenWalker | null = this.#tokensWalker;
                     const detectedLanguages = await this.detectLanguages(blockTokens, sentencesMap);
                     if (this.#tokensWalker !== walker) {
                         // the speech has been canceled or restarted while detecting.
@@ -384,7 +391,10 @@ export class Speaker extends Emitter<{
                         }
 
                         if (currentUtterance?.length || childToken.text.trim()) {
-                            currentUtterance?.addToken(childToken);
+                            const text = this.#options.detectLanguage
+                                ? substituteSymbols(childToken.text, language, symbols)
+                                : childToken.text;
+                            currentUtterance?.addToken(childToken, text);
                         }
                     }
 
@@ -393,6 +403,9 @@ export class Speaker extends Emitter<{
                     try {
                         if (!played) {
                             await this.trigger('loading');
+                            if (this.#tokensWalker !== walker) {
+                                return;
+                            }
                         }
                         const dfd = await this.#adapter.play(queue);
                         if (!played) {
@@ -421,8 +434,10 @@ export class Speaker extends Emitter<{
             }
         }
 
-        this.clear();
-        await this.trigger('end');
+        if (this.#tokensWalker === walker) {
+            this.clear();
+            await this.trigger('end');
+        }
     }
 
     /**
