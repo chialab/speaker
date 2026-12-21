@@ -4,8 +4,6 @@
 
 [![NPM](https://img.shields.io/npm/v/@chialab/speaker.svg)](https://www.npmjs.com/package/@chialab/speaker)
 
-📖 **[Documentation and live demos](https://chialab.github.io/speaker/)**
-
 ---
 
 ## Get the library
