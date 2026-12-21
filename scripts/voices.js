@@ -1,11 +1,26 @@
-import { glob, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
+import { glob, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+/**
+ * The repository of the recommended voices and the commit to read them from.
+ * Pass another commit as first argument to update them: `pnpm voices <commit>`.
+ */
+const REPOSITORY = 'https://github.com/readium/speech.git';
+const COMMIT = process.argv[2] || '481d7230021e18142d205c18d3757ada747b3870';
 
 const scriptPath = fileURLToPath(new URL(import.meta.url));
 const root = resolve(scriptPath, '../..');
 const voicesPath = resolve(root, 'src/voices');
-const webSpeechRecommendedVoicesPath = resolve(root, 'node_modules/@readium/speech/json');
+const checkoutPath = await mkdtemp(join(tmpdir(), 'readium-speech-'));
+const webSpeechRecommendedVoicesPath = join(checkoutPath, 'json');
+
+execFileSync('git', ['clone', '--quiet', '--filter=blob:none', '--no-checkout', REPOSITORY, checkoutPath], {
+    stdio: 'inherit',
+});
+execFileSync('git', ['-C', checkoutPath, 'checkout', '--quiet', COMMIT, '--', 'json'], { stdio: 'inherit' });
 
 await rm(voicesPath, { recursive: true, force: true });
 await mkdir(voicesPath, { recursive: true });
@@ -46,3 +61,5 @@ await writeFile(
     join(voicesPath, 'index.ts'),
     `${languages.map((lang) => `export { default as ${lang} } from './${lang}';`).join('\n')}`
 );
+
+await rm(checkoutPath, { recursive: true, force: true });

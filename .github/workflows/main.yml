@@ -17,19 +17,16 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Setup Node
-        uses: actions/setup-node@v7
+        uses: pnpm/setup@v2
         with:
-          node-version: latest
-          cache: yarn
-
-      - name: Install project dependencies
-        run: yarn install
+          runtime: node@24
+          cache: true
 
       - name: Lint
-        run: yarn lint
+        run: pnpm lint
 
       - name: Typecheck
-        run: yarn run check
+        run: pnpm run check
 
   build:
     name: Build
@@ -39,16 +36,13 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Setup Node
-        uses: actions/setup-node@v7
+        uses: pnpm/setup@v2
         with:
-          node-version: latest
-          cache: yarn
-
-      - name: Install project dependencies
-        run: yarn install
+          runtime: node@24
+          cache: true
 
       - name: Run build script
-        run: yarn build
+        run: pnpm build
 
   test:
     name: Test
@@ -58,19 +52,16 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Setup Node
-        uses: actions/setup-node@v7
+        uses: pnpm/setup@v2
         with:
-          node-version: latest
-          cache: yarn
-
-      - name: Install project dependencies
-        run: yarn install
+          runtime: node@24
+          cache: true
 
       - name: Install chromium
-        run: yarn playwright install --with-deps chromium
+        run: pnpm exec playwright install --with-deps chromium
 
       - name: Run tests
-        run: yarn test --coverage
+        run: pnpm test --coverage
 
       - name: Upload coverage to codecov
         uses: codecov/codecov-action@v3
@@ -96,34 +87,31 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Setup Node
-        uses: actions/setup-node@v7
+        uses: pnpm/setup@v2
         with:
-          node-version: latest
-          cache: yarn
-
-      - name: Install project dependencies
-        run: yarn install
+          runtime: node@24
+          cache: true
 
       - name: Update NPM to latest version
         run: npm install -g npm@latest
 
       - name: Lint
-        run: yarn lint
+        run: pnpm lint
 
       - name: Typecheck
-        run: yarn run check
+        run: pnpm run check
 
       - name: Run build script
-        run: yarn build
+        run: pnpm build
 
       - name: Lint package
-        run: yarn publint --pack npm
+        run: pnpm publint --pack npm
 
       - name: Create Release Pull Request or Publish to npm
         id: changesets
         uses: changesets/action@v1
         with:
-          publish: yarn changeset publish
+          publish: pnpm changeset publish
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           NPM_TOKEN: ""
