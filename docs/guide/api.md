@@ -22,6 +22,7 @@ const speaker = new Speaker(element: HTMLElement, options?: Partial<SpeakerOptio
 | `textFilterRegexp`      | `RegExp`                                           | Punctuation and pictographic symbols                     | Characters replaced before speaking. See [Punctuation and symbols](./tokenizer#punctuation-and-symbols).   |
 | `textFilterReplacement` | `string \| (substring: string) => string`          | `','`                                                    | The replacement of the filtered characters.                                                                |
 | `symbolsToWords`        | `Record<string, Record<string, string>>`           | `<` and `>` in six languages                             | Symbols read as words, per language.                                                                       |
+| `detectLanguage`        | `boolean \| DetectLanguageOptions`                 | `false`                                                  | Detect the language of the text without `lang`. See [Language detection](./language).                      |
 
 ### Properties
 
@@ -54,6 +55,11 @@ const speaker = new Speaker(element: HTMLElement, options?: Partial<SpeakerOptio
 | `checkSupport(): boolean`                      | Whether the browser supports speech synthesis.                                                 |
 | `getVoices(timeout?, onlyLocal?)`              | The voices of the browser. See [List the voices](./voices#list-the-voices).                    |
 | `tokenize(element, whatToShow?, options?)`     | Split an element in tokens. See [The tokenizer](./tokenizer#the-tokenizer).                    |
+| `hasVoice(lang)`                               | Whether the device has a voice for a language. Resolves a boolean.                             |
+| `detectLanguage(text, options?)`               | The language of a text, or `null`. See [Detect any text](./language#detect-any-text).          |
+| `checkLanguageDetectorSupport(): boolean`      | Whether the browser has the Language Detector API. See [Browser support](./language#browser-support). |
+| `getLanguageDetectorAvailability(expected?)`   | Whether the model of the detector is available, downloadable or unavailable.                   |
+| `builtInLanguageDetector(text, expected?)`     | The detection backend of the browser API. See [Other detectors](./language#other-detectors).   |
 
 ## Classes
 

@@ -5,7 +5,7 @@ Speaker is a text-to-speech library for HTML documents. It reads the content of 
 It is designed for documents rather than for plain strings:
 
 - it walks the DOM in reading order and splits the text in **blocks** (paragraphs, headings, list items, cells…), **sentences** and **words**;
-- it uses the `lang` attribute of each element to choose a voice for that language;
+- it uses the `lang` attribute of each element to choose a voice for that language, and can [detect the language](./language) of the text without one;
 - it reads the alternative texts of images and labelled elements, the values of form fields, and skips what is hidden;
 - it can highlight what it is reading with the [CSS Custom Highlight API](https://developer.mozilla.org/en-US/docs/Web/API/CSS_Custom_Highlight_API), without changing the markup.
 

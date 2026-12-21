@@ -92,36 +92,16 @@ You can stylize highlighted words, sentences and blocks via CSS:
 
 ### Language detection
 
-The speaker reads each text with a voice for its language: the `lang` of the closest element, or the `lang` option. Pass `detectLanguage` to detect the language of the text that has no `lang` set inside the root element, with the [Language Detector API](https://developer.mozilla.org/docs/Web/API/LanguageDetector) of the browser:
+Detect the language of the text that has no `lang` attribute, so that each block and sentence is read with a voice of its language (with the [Language Detector API](https://developer.mozilla.org/docs/Web/API/LanguageDetector) of the browser, or a backend of your own):
 
 ```js
 const speaker = new Speaker(article, {
-    lang: 'en',
+    lang: 'en', // the fallback when no language is detected
     detectLanguage: true,
 });
 ```
 
-Each block is detected as a whole, then each of its sentences long enough to be told apart, so that a quotation in another language is read with its own voice. A language is used only when it is detected confidently and a voice can speak it; otherwise the `lang` option is used. The `lang` of the document does not count as set, since a page can embed text in other languages.
-
-Options tune the detection, or use another backend where the API is missing (other browsers, Node):
-
-```js
-import { detectLanguage } from '@chialab/speaker';
-
-const speaker = new Speaker(article, {
-    detectLanguage: {
-        expectedLanguages: ['it', 'en'], // a hint for the detector
-        minConfidence: 0.8, // the minimum confidence of a detection
-        minLength: 20, // the minimum number of letters of a text to detect
-        backend: async (text, expectedLanguages) => [{ lang: 'it', confidence: 0.9 }],
-    },
-});
-
-// the same detection, for any text
-const lang = await detectLanguage('Il gatto dorme sul divano tutto il pomeriggio.');
-```
-
-`checkLanguageDetectorSupport()` tells whether the API exists, `getLanguageDetectorAvailability()` whether its model is available or must be downloaded (its first use then requires a user activation), and `hasVoice(lang)` whether a voice can speak a language.
+See [Language detection](https://chialab.github.io/speaker/guide/language) for how it works, its options and browser support.
 
 ## Development
 
