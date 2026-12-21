@@ -32,7 +32,9 @@ A detected language is used only when the detection is confident enough **and** 
 
 A `lang` attribute set on an element **inside** the root of the speaker always wins over the detection. The `lang` of the document does not count as set: a page in one language can embed texts in other ones, so its language is only the fallback.
 
-The detection runs once, at the start of each reading. If the reading is stopped or started again while it runs, its result is dropped.
+The [symbols read as words](./tokenizer#punctuation-and-symbols) (`symbolsToWords`) follow the detected language too: `<` is read _less than_ in an English sentence and _minore_ in an Italian one.
+
+The detection runs once, at the start of each reading. If the reading is stopped or started again while it runs, its result is dropped, and the reading can be stopped while the detection runs.
 
 ## Browser support
 
