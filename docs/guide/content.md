@@ -36,6 +36,8 @@ Each word is read in the language of the closest element with a `lang` attribute
 
 When the device has no voice for a language, its words are skipped and a warning is logged in the console. See [Voices](./voices) to check the voices of your device.
 
+For content without `lang` attributes, Speaker can detect the language of each block and sentence: see [Language detection](./language).
+
 ```js
 const speaker = new Speaker(article, {
     lang: 'it-IT', // the language of the elements without `lang`

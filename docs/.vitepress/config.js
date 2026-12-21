@@ -109,6 +109,10 @@ export default defineConfig({
                         text: 'Voices',
                         link: '/guide/voices',
                     },
+                    {
+                        text: 'Language detection',
+                        link: '/guide/language',
+                    },
                 ],
             },
             {
