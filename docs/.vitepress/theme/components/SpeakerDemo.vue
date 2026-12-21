@@ -1,6 +1,6 @@
 <script setup lang="ts">
-    import type { HighlighterOptions, SpeakerOptions } from '@chialab/speaker';
-    import { computed, ref, watch } from 'vue';
+    import { getVoices, type HighlighterOptions, type SpeakerOptions, voices as knownVoices } from '@chialab/speaker';
+    import { computed, onMounted, ref, watch } from 'vue';
     import { useSpeaker } from '../composables/useSpeaker';
 
     type Control = 'play' | 'stop' | 'rewind' | 'forward' | 'rate';
@@ -45,6 +45,48 @@
         highlighter: () => props.highlighter,
         log: props.log,
     });
+
+    const missingVoiceTypes = ref<string[]>([]);
+
+    /**
+     * Warn when an element asks for a type of voice that is not installed for its language.
+     */
+    const checkVoiceTypes = async () => {
+        const root = content.value;
+        if (!root || !supported.value) {
+            return;
+        }
+        const requests = new Set<string>();
+        for (const element of root.querySelectorAll<HTMLElement>('[style*="--voice-type"]')) {
+            const type = element.style.getPropertyValue('--voice-type').trim();
+            const lang = element.closest('[lang]')?.getAttribute('lang') || document.documentElement.lang || 'en';
+            requests.add(`${type}|${lang.split(/[-_]/)[0].toLowerCase()}`);
+        }
+        if (!requests.size) {
+            return;
+        }
+        let installed: SpeechSynthesisVoice[];
+        try {
+            installed = await getVoices();
+        } catch {
+            return;
+        }
+        const missing: string[] = [];
+        for (const request of requests) {
+            const [type, lang] = request.split('|') as [string, keyof typeof knownVoices];
+            const found = installed.some(
+                (voice) =>
+                    voice.lang.split(/[-_]/)[0].toLowerCase() === lang &&
+                    knownVoices[lang]?.some(([name, , gender]) => name === voice.name && gender === type)
+            );
+            if (!found) {
+                missing.push(`${type} (${lang})`);
+            }
+        }
+        missingVoiceTypes.value = missing;
+    };
+
+    onMounted(checkVoiceTypes);
 
     const active = computed(() => status.value !== 'idle');
     const has = (control: Control) => props.controls.includes(control);
@@ -160,6 +202,10 @@
             This browser does not support the Web Speech API: the demo cannot speak.
         </p>
         <p v-else-if="error" class="speaker-demo-message" role="alert">{{ error }}</p>
+        <p v-if="missingVoiceTypes.length" class="speaker-demo-message" role="status">
+            No installed voice found for: {{ missingVoiceTypes.join(', ') }}. The demo falls back to another voice; see
+            the <a href="./voices">list of voices</a> of your browser.
+        </p>
 
         <div ref="content" class="speaker-demo-content">
             <slot />

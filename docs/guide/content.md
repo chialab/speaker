@@ -54,10 +54,10 @@ Two CSS custom properties choose the voice of an element and of its children:
 <SpeakerDemo label="Voice types demo">
     <p>The narrator speaks with the default voice.</p>
     <blockquote style="--voice-type: male">
-        <p>This quote asks for a male voice.</p>
+        <p>This quote asks for a male voice <span aria-hidden="true">(if available)</span>.</p>
     </blockquote>
     <blockquote style="--voice-type: female">
-        <p>This quote asks for a female voice.</p>
+        <p>This quote asks for a female voice <span aria-hidden="true">(if available)</span>.</p>
     </blockquote>
 </SpeakerDemo>
 
